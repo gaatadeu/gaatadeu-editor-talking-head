@@ -1,0 +1,101 @@
+---
+name: editar-video
+description: Edita um vídeo vertical talking head do criador do canal do começo ao fim, uma etapa por vez (base e HOOK, vídeos de fundo, edição e prévia, ajustes e final), usando o motor deste repositório e o painel "Estúdio talking head" no Claude. Use quando ele mandar um vídeo novo, um HOOK, links do Instagram, pedir prévia, ajustes, vídeo final ou disser "confere o painel".
+---
+
+# Editar vídeo talking head
+
+Responda sempre em português do Brasil. Faça **uma etapa por vez**, mostre o resultado e espere o criador antes de seguir,
+a não ser que ele peça para emendar.
+
+- Painel (página no Claude): https://claude.ai/artifact/StGWuQq5Pqxz1gtLcU4FcH — slug `d19cf5e8-efcf-46ae-9923-70926365753e`
+- Banco do painel: um documento por vídeo em `projetos/<id>` (id = nome em minúsculas com hífens, ex.: `hyrox`)
+- Documento do fluxo e do padrão visual (Claude Docs): https://claude.ai/artifact/T2nxqDj1YmZ4gx4rKzSx1m
+- Motor: `motor/*.py`; cada vídeo vive em `projetos/<id>/` (fora do git: vídeos são grandes)
+
+Antes da primeira etapa de uma sessão nova, rode `bash setup.sh` (instala o que faltar e baixa o modelo de recorte).
+
+## Documento do painel (`projetos/<id>`)
+
+| Campo | Quem escreve | Conteúdo |
+|---|---|---|
+| `titulo`, `criado`, `atualizado` | ambos | |
+| `etapas.{base,fundos,edicao,final}` | Claude | `{status: pendente/andamento/pronto, nota}`: a nota é o que o criador lê no painel |
+| `entrada` | painel | `{hook, links[], observacoes}` |
+| `duracao`, `palavras` `[[w,s,e]]`, `clips` `[{cod,dur,orientacao,desc,thumb}]` | Claude | vindos de `sincronizar.py exportar` |
+| `plano` | ambos | `hook, cenas, zooms, destaques, cta, correcoes, volume_trilha` (mesmo formato do plano.json) |
+| `previa` | Claude | `{url, versao, nota, quando}` (url de asset `/_blob/...`) |
+| `versoes` | Claude | histórico `[{versao, quando, nota}]` |
+| `legenda_post` | ambos | legenda do Instagram |
+| `pedido` | painel | `{tipo: passo1/baixar/previa/ajuste/final, nota, quando}`; ao atender, grave `pedido.atendido = true` |
+
+Escreva com `db_write` op `merge` (com `ifVersion` da última leitura). Para ler: `db_get` com `as_file: true` e
+`python3 motor/sincronizar.py importar <id> <arquivo>` aplica no plano.json o que ele mudou na trilha de edição.
+Miniaturas e prévias vão para o painel com `upload_asset`; guarde as urls em `projetos/<id>/painel_assets.json`
+(`{"thumbs": {cod: url}, "previa": {url, versao, nota, quando}}`) e rode `sincronizar.py exportar <id>`: o
+`painel.json` gerado é o conteúdo para o `merge`.
+
+## "Confere o painel"
+
+1. `db_get` do projeto (as_file) → veja `pedido` e o que mudou (`importar`).
+2. Atenda o pedido pela etapa correspondente abaixo, atualize `etapas`, `previa`, `versoes` e marque `pedido.atendido`.
+
+## Etapa 1 — Base e HOOK
+
+Entrada: vídeo principal (já sem pausas de respiração) e o texto do HOOK.
+
+1. Crie o projeto no painel se não existir (`db_write` set com `etapas` pendentes, `entrada`, `plano` vazio, `versoes: []`).
+2. `python3 motor/preparar.py <id> <video>` (rode em segundo plano; o recorte leva ~1 min por 10 s de vídeo na CPU).
+   Gera principal_1080.mp4, mascara.mkv, palavras.json, transcricao.txt e plano.json com o enquadramento calculado.
+3. Revise transcricao.txt: nomes próprios e marcas costumam sair errados (ex.: "Hirox" → HYROX). Corrija em
+   `plano.correcoes` (índice da palavra → texto; `null` esconde da legenda).
+4. Confira o enquadramento num quadro de teste (`renderizar.py <id> teste.mp4 --ate 3`): topo da cabeça em 42–47% da
+   altura, cabeça ~27% da largura, corpo 75–85% da largura, centralizado, **braços nunca cortados**, **sem microfone**.
+5. HOOK: duas linhas em maiúsculas (`plano.hook.linhas`), fixo sem animação até `ate_palavra` (~4–5 s). Se o valor vier
+   com ponto decimal (R$3.6), pergunte se prefere o formato brasileiro (R$3,6).
+6. Exporte para o painel e marque `etapas.base = pronto`.
+
+## Etapa 2 — Vídeos de fundo
+
+1. Links vêm da conversa ou de `entrada.links`. `python3 motor/baixar_fundos.py <id>` (yt-dlp; o Instagram limita
+   downloads anônimos, o script tenta de novo a cada 90 s). O primeiro link é o `01` e entra nos primeiros segundos.
+2. `python3 motor/folhas.py <id>`: olhe cada `folhas/NN.jpg` e escreva em `clips.json` → `desc` o que aparece e em que
+   segundos, inclusive **textos queimados** (legendas, títulos) e onde estão.
+3. Envie `thumbs/*.jpg` com `upload_asset`, exporte e marque `etapas.fundos = pronto`.
+
+## Etapa 3 — Edição e prévia
+
+Monte `plano.json`:
+- `cenas`: `{de: índice da palavra, clip, em: segundo inicial no clip, zoom?, ancora_y?, som?: "whoosh"}`. Fundo sempre
+  presente e ligado ao que está sendo dito; troca a cada 1–2,5 s; os takes **mais chamativos nos primeiros segundos**.
+  Texto queimado no clip nunca pode aparecer perto da legenda (≈75% da altura): use `zoom` 1.3–1.5 com `ancora_y`
+  0 (topo) ou 1 (base) para tirá-lo do quadro, ou escolha outro trecho. Vídeos horizontais são cortados ao centro.
+  Sem clip que combine: `"clip": "escritorio"` (fundo fixo, levemente desfocado).
+- `zooms`: `[[de, ate)]` em índices de palavra, só nas frases de ênfase (5–8 por minuto).
+- `destaques`: 2 ou 3 números/frases mais fortes, `{texto: [...], de, ate}` (faixa amarela, com pop).
+- `cta`: `{texto: ["COMENTA:", "“QUERO”"], de}` nos últimos 3–5 s.
+- Whoosh só nas trocas de destaque (no máximo um efeito chamativo a cada 8–10 s).
+- Música: gere com o Kairogen (`generate_audio` kind music, instrumental, ~duração + 4 s; ~10 créditos) no clima do
+  assunto — o padrão aprovado é **enérgico e forte**, batida marcada do começo ao fim. Salve em `audio/trilha.mp3`.
+  Se houver silêncio no começo, ajuste `trilha_inicio`. Volume padrão `volume_trilha` 0.0715 (≈9 dB abaixo da voz,
+  com ducking); o motor já abaixa mais 4 dB a música e os efeitos no CTA final.
+
+Renderize: `python3 motor/renderizar.py <id> projetos/<id>/previa_vN.mp4` (~9 min para 70 s; em segundo plano). Antes de
+mostrar, confira uma folha de quadros (`ffmpeg ... -vf "fps=1/2.5,scale=270:480,tile=7x4"`) procurando texto queimado,
+corte de braço, legenda colidindo e transições. Mande a prévia com `SendUserFile` (display render), gere a versão
+leve (`sincronizar.py web`), envie ao painel com `upload_asset`, atualize `previa`, `versoes` e `etapas.edicao`.
+
+## Etapa 4 — Ajustes e final
+
+- Ajuste pelo que ele pedir na conversa ou no painel (`importar`). Mudou só música/efeitos: `--so-audio` (~2 min).
+- Toda decisão de estilo nova entra no documento do fluxo (Claude Docs) **e** nos padrões do motor (`comum.PADRAO`,
+  renderizar.py) para valer nos próximos vídeos.
+- Aprovado: entregue o MP4 final 1080×1920 com `SendUserFile` e marque `etapas.final = pronto`.
+- Legenda do post: curta, com SEO e palavras-chave do vídeo, CTA igual ao do vídeo e **no máximo 5 hashtags**; use só
+  números que ele fala no vídeo. Grave em `legenda_post`.
+
+## Padrão visual (resumo; detalhes no documento do fluxo)
+
+Fonte Bebas Neue. HOOK e destaques: maiúsculas pretas em faixa amarela (#FAC41E) de borda irregular, uma faixa por linha,
+acima da cabeça. Legendas: brancas com sombra leve, 2–4 palavras, ~75% da altura sobre a camiseta. Transição de fundo com
+desfoque rápido; zoom lento no fundo; efeitos sutis, sem poluir. Mais vídeos e imagens reais do que grafismos.

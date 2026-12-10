@@ -1,0 +1,4 @@
+projetos/
+modelos/*.onnx
+__pycache__/
+*.pyc

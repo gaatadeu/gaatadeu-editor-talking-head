@@ -69,7 +69,7 @@ Monte `plano.json`:
 - `cenas`: `{de: índice da palavra, clip, em: segundo inicial no clip, zoom?, ancora_y?, som?: "whoosh"}`. Fundo sempre
   presente e ligado ao que está sendo dito; troca a cada 1–2,5 s; os takes **mais chamativos nos primeiros segundos**.
   Texto queimado no clip nunca pode aparecer perto da legenda (≈75% da altura): use `zoom` 1.3–1.5 com `ancora_y`
-  0 (topo) ou 1 (base) para tirá-lo do quadro, ou escolha outro trecho. Vídeos horizontais são cortados ao centro.
+  0 (topo) ou 1 (base) para tirá-lo do quadro, ou escolha outro trecho. Vídeos horizontais: `"modo": "caixa"` mostra o quadro inteiro numa faixa acima da cabeça (`caixa_y` 0.12) sobre uma cópia desfocada; sem isso são cortados ao centro (`ancora_x` move o corte).
   Sem clip que combine: `"clip": "escritorio"` (fundo fixo, levemente desfocado).
 - `zooms`: `[[de, ate)]` em índices de palavra, só nas frases de ênfase (5–8 por minuto).
 - `destaques`: 2 ou 3 números/frases mais fortes, `{texto: [...], de, ate}` (faixa amarela, com pop).

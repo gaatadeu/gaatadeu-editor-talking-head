@@ -53,7 +53,8 @@ def prepara_cena(k, c):
     z, ay = c.get('zoom', 1.0), c.get('ancora_y', 0.5)
     if c['clip'] == 'escritorio':
         img = cv2.imread(P.get('fundo_escritorio') or FUNDO_ESCRITORIO)
-        if img is None: img = cv2.cvtColor(np.array(Image.open(P.get('fundo_escritorio') or FUNDO_ESCRITORIO).convert('RGB')), cv2.COLOR_RGB2BGR); ih, iw = img.shape[:2]
+        if img is None: img = cv2.cvtColor(np.array(Image.open(P.get('fundo_escritorio') or FUNDO_ESCRITORIO).convert('RGB')), cv2.COLOR_RGB2BGR)
+        ih, iw = img.shape[:2]
         s = max(W / iw, H / ih); img = cv2.resize(img, (int(iw * s + .5), int(ih * s + .5)), interpolation=cv2.INTER_LANCZOS4)
         y0 = (img.shape[0] - H) // 2; x0 = (img.shape[1] - W) // 2
         img = cv2.GaussianBlur(img[y0:y0 + H, x0:x0 + W], (0, 0), 4)
@@ -64,9 +65,19 @@ def prepara_cena(k, c):
     src = arquivo_clip(c['clip'])
     L = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', src]))
     em = max(0.0, min(c.get('em', 0.0) - TRANS, L - d - 0.05))
-    vf = (f"scale={W}*{z}:{H}*{z}:force_original_aspect_ratio=increase,"
-          f"crop={W}:{H}:(iw-{W})/2:(ih-{H})*{ay},fps={FPS},setsar=1")
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{em:.3f}', '-i', src, '-t', f'{d:.3f}', '-vf', vf, '-an',
+    if c.get('modo') == 'caixa':
+        # vídeo horizontal inteiro numa faixa acima da cabeça, sobre uma cópia desfocada e escurecida dele mesmo
+        cy = int(c.get('caixa_y', 0.12) * H)
+        vf = (f"[0:v]fps={FPS},split[a][b];"
+              f"[a]scale={W}:{H}:force_original_aspect_ratio=increase,crop={W}:{H},gblur=sigma=70,eq=brightness=-0.25[bg];"
+              f"[b]scale={W}*{z}:-2,crop={W}:min(ih\\,{int(W * 9 / 16)})[fg];"
+              f"[bg][fg]overlay=0:{cy},setsar=1[v]")
+        args = ['-filter_complex', vf, '-map', '[v]']
+    else:
+        vf = (f"scale={W}*{z}:{H}*{z}:force_original_aspect_ratio=increase,"
+              f"crop={W}:{H}:(iw-{W})*{c.get('ancora_x', 0.5)}:(ih-{H})*{ay},fps={FPS},setsar=1")
+        args = ['-vf', vf]
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-ss', f'{em:.3f}', '-i', src, '-t', f'{d:.3f}', *args, '-an',
                     '-c:v', 'libx264', '-crf', '16', '-pix_fmt', 'yuv420p', out], check=True)
     return out
 

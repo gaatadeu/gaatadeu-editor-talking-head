@@ -16,7 +16,7 @@ W, H, FPS = 1080, 1920, 30
 
 # Padrões de estilo aprovados (ver documento "Fluxo de edição talking head")
 PADRAO = {
-    'volume_trilha': 0.0715,   # trilha ~9 dB abaixo da voz (ajustado no vídeo do HYROX)
+    'volume_trilha': 0.0285,   # trilha ~17 dB abaixo da voz (HYROX -4,5 dB, Panobianco -8 dB)
     'trilha_inicio': 0.0,
     'topo_cabeca': 0.455,      # topo da cabeça em ~45% da altura, como nos vídeos de referência
 }

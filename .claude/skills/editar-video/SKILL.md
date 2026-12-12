@@ -77,7 +77,7 @@ Monte `plano.json`:
 - Whoosh só nas trocas de destaque (no máximo um efeito chamativo a cada 8–10 s).
 - Música: gere com o Kairogen (`generate_audio` kind music, instrumental, ~duração + 4 s; ~10 créditos) no clima do
   assunto — o padrão aprovado é **enérgico e forte**, batida marcada do começo ao fim. Salve em `audio/trilha.mp3`.
-  Se houver silêncio no começo, ajuste `trilha_inicio`. Volume padrão `volume_trilha` 0.0715 (≈9 dB abaixo da voz,
+  Se houver silêncio no começo, ajuste `trilha_inicio`. Volume padrão `volume_trilha` 0.0285 (≈17 dB abaixo da voz, baixado 8 dB no vídeo da Panobianco;
   com ducking); o motor já abaixa mais 4 dB a música e os efeitos no CTA final.
 
 Renderize: `python3 motor/renderizar.py <id> projetos/<id>/previa_vN.mp4` (~9 min para 70 s; em segundo plano). Antes de

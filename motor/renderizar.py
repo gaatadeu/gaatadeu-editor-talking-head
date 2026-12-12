@@ -166,7 +166,9 @@ for n, (i, p) in enumerate(validas):
     atual.append((i, p))
     txt = ' '.join(q['w'] for _, q in atual)
     prox = validas[n + 1][1] if n + 1 < len(validas) else None
-    quebra = (p['w'][-1] in '.,?!' or len(txt) >= 18 or len(atual) >= 4 or prox is None or prox['s'] - p['e'] > 0.35)
+    # nome próprio de duas palavras (João Pessoa, Smart Fit, Planet Fitness) não se separa entre duas legendas
+    nome = prox is not None and p['w'][0].isupper() and prox['w'][0].isupper() and p['w'][-1] not in '.,?!' and len(atual) < 5
+    quebra = (p['w'][-1] in '.,?!' or ((len(txt) >= 18 or len(atual) >= 4) and not nome) or prox is None or prox['s'] - p['e'] > 0.35)
     if quebra:
         grupos.append({'s': atual[0][1]['s'], 'e': p['e'], 'txt': txt.upper().strip(' .,')})
         atual = []

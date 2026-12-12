@@ -11,4 +11,4 @@ atrás, legendas e HOOK no estilo do canal). Fale sempre em português do Brasil
 - Instalação numa sessão nova: `bash setup.sh`.
 
 Regras que não mudam: braços nunca cortados, sem microfone em cena, fundo sempre rodando, texto queimado dos vídeos de
-fundo nunca visível perto da legenda, efeitos sutis, música ~9 dB abaixo da voz.
+fundo nunca visível perto da legenda, efeitos sutis, música ~17 dB abaixo da voz (bem de fundo).

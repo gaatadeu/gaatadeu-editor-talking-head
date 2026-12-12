@@ -197,7 +197,7 @@ const url = u => (typeof u === 'string' && (u.startsWith('/_blob/') || u.startsW
 const clone = o => JSON.parse(JSON.stringify(o ?? null));
 const fmt = s => (s == null || isNaN(s)) ? '–' : s.toFixed(1).replace('.', ',') + ' s';
 const PASSOS = [['base','Base e HOOK'],['fundos','Vídeos de fundo'],['edicao','Edição e prévia'],['final','Ajustes e final']];
-const VOL0 = 0.0715;
+const VOL0 = 0.0285;
 const PLANO0 = {hook:{linhas:[],ate_palavra:12},cenas:[{de:0,clip:'escritorio'}],zooms:[],destaques:[],cta:{texto:['COMENTA:','“QUERO”'],de:null},correcoes:{},volume_trilha:VOL0};
 
 let db = null, docs = {}, atualId = null, D = null, sujo = new Set(), salvando = false, tSalvar = null;

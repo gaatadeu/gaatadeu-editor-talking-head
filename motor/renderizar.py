@@ -134,6 +134,10 @@ def fonte(sz): return ImageFont.truetype(FONTE, sz)
 def faixa_amarela(linhas, tam, centro_y, sem=None):
     """Texto preto em faixa amarela de borda irregular (uma faixa por linha). Retorna RGBA HxW."""
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im); f = fonte(tam)
+    # linha longa: diminui a fonte até a faixa caber com margem de 60 px de cada lado
+    larg = max([d.textlength(t, font=f) for t in linhas] or [0])
+    if larg > W - 152:
+        tam = int(tam * (W - 152) / larg); f = fonte(tam)
     alt = tam * 0.98
     for j, txt in enumerate(linhas):
         cy = centro_y + (j - (len(linhas) - 1) / 2) * alt

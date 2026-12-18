@@ -47,7 +47,10 @@ Entrada: vídeo principal (já sem pausas de respiração) e o texto do HOOK.
 1. Crie o projeto no painel se não existir (`db_write` set com `etapas` pendentes, `entrada`, `plano` vazio, `versoes: []`).
 2. `python3 motor/preparar.py <id> <video>` (rode em segundo plano; o recorte leva ~1 min por 10 s de vídeo na CPU).
    Gera principal_1080.mp4, mascara.mkv, palavras.json, transcricao.txt e plano.json com o enquadramento calculado.
-3. Revise transcricao.txt: nomes próprios e marcas costumam sair errados (ex.: "Hirox" → HYROX). Corrija em
+3. Revise transcricao.txt: nomes próprios e marcas costumam sair errados (ex.: "Hirox" → HYROX). Procure também
+   **buracos** de mais de 1 s entre frases (o Whisper às vezes pula frases curtas como "Número 6, descanso como serviço"):
+   transcreva só o trecho de novo (faster-whisper com as amostras do audio16k.wav) e insira as palavras em
+   palavras.json (guarde o original em palavras_whisper.json) **antes** de montar índices. Corrija em
    `plano.correcoes` (índice da palavra → texto; `null` esconde da legenda).
 4. Confira o enquadramento num quadro de teste (`renderizar.py <id> teste.mp4 --ate 3`): topo da cabeça em 42–47% da
    altura, cabeça ~27% da largura, corpo 75–85% da largura, centralizado, **braços nunca cortados**, **sem microfone**.
@@ -59,9 +62,13 @@ Entrada: vídeo principal (já sem pausas de respiração) e o texto do HOOK.
 
 1. Links vêm da conversa ou de `entrada.links`. `python3 motor/baixar_fundos.py <id>` (yt-dlp; o Instagram limita
    downloads anônimos, o script tenta de novo a cada 90 s). O primeiro link é o `01` e entra nos primeiros segundos.
-2. `python3 motor/folhas.py <id>`: olhe cada `folhas/NN.jpg` e escreva em `clips.json` → `desc` o que aparece e em que
+2. `python3 motor/folhas.py <id>`: olhe cada `folhas/NN.jpg` (com mais de ~15 vídeos, divida as folhas entre 3 agentes
+   em paralelo, cada um gravando um JSON de descrições) e escreva em `clips.json` → `desc` o que aparece e em que
    segundos, inclusive **textos queimados** (legendas, títulos) e onde estão.
-3. Envie `thumbs/*.jpg` com `upload_asset`, exporte e marque `etapas.fundos = pronto`.
+   Quando ele manda os links agrupados por trecho da fala ("Recovery:", "Alunos 50+:"...), guarde o grupo de cada
+   código em `entrada.json → secoes` e use cada grupo só no seu trecho.
+3. Envie `thumbs/*.jpg` com `upload_asset` (até 25 por chamada), exporte e marque `etapas.fundos = pronto`.
+   Documento grande (muitas palavras/clips): grave o JSON num arquivo do projeto e use `db_write_files` (merge).
 
 ## Etapa 3 — Edição e prévia
 
@@ -72,6 +79,8 @@ Monte `plano.json`:
   0 (topo) ou 1 (base) para tirá-lo do quadro, ou escolha outro trecho. Vídeos horizontais: `"modo": "caixa"` mostra o quadro inteiro numa faixa acima da cabeça (`caixa_y` 0.12) sobre uma cópia desfocada; sem isso são cortados ao centro (`ancora_x` move o corte).
   Sem clip que combine: `"clip": "escritorio"` (fundo fixo, levemente desfocado).
 - `zooms`: `[[de, ate)]` em índices de palavra, só nas frases de ênfase (5–8 por minuto).
+- Evite takes com pessoa falando para a câmera, telas com texto, paredes com frases e cartelas de logo; confira na
+  folha da prévia e troque antes de mandar.
 - `destaques`: 2 ou 3 números/frases mais fortes, `{texto: [...], de, ate}` (faixa amarela, com pop).
 - `cta`: `{texto: ["COMENTA:", "“QUERO”"], de}` nos últimos 3–5 s.
 - Whoosh só nas trocas de destaque (no máximo um efeito chamativo a cada 8–10 s).

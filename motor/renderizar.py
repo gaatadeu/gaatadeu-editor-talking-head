@@ -152,6 +152,24 @@ def faixa_amarela(linhas, tam, centro_y, sem=None):
         d.text((W / 2, cy), txt, font=f, fill=(12, 12, 12, 255), anchor='mm')
     return np.array(im)
 
+def topico_img(numero, titulo, tam=60, centro_y=int(0.125 * H)):
+    """Selo discreto de tópico: número em quadrado amarelo + título branco numa tarja escura translúcida.
+    Margem mínima de 140 px nas laterais (a fonte diminui se o título for longo)."""
+    im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im)
+    titulo = titulo.upper(); numero = str(numero)
+    while True:
+        f = fonte(tam); lado = int(tam * 1.18); esp = int(tam * 0.32); pad = int(tam * 0.42)
+        larg_t = d.textlength(titulo, font=f); total = pad + lado + esp + larg_t + pad
+        if total <= W - 280 or tam <= 36: break
+        tam -= 2
+    x0 = (W - total) / 2; y0 = centro_y - lado / 2 - pad * 0.45; y1 = centro_y + lado / 2 + pad * 0.45
+    d.rounded_rectangle((x0, y0, x0 + total, y1), radius=int((y1 - y0) * 0.28), fill=(10, 10, 10, 150))
+    bx = x0 + pad
+    d.rounded_rectangle((bx, centro_y - lado / 2, bx + lado, centro_y + lado / 2), radius=int(lado * 0.18), fill=AMARELO + (255,))
+    d.text((bx + lado / 2, centro_y + tam * 0.03), numero, font=f, fill=(12, 12, 12, 255), anchor='mm')
+    d.text((bx + lado + esp, centro_y + tam * 0.03), titulo, font=f, fill=(255, 255, 255, 255), anchor='lm')
+    return np.array(im)
+
 def legenda_img(txt):
     im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im); f = fonte(60)
     y = int(0.75 * H)
@@ -188,6 +206,19 @@ cta = P.get('cta') or {}
 cta_s = ini(cta['de']) if cta.get('de') is not None else 1e9
 cta_img = faixa_amarela(cta.get('texto') or [], 120, int(0.29 * H))
 
+# selos de tópico: sobem com fade na abertura de cada item e saem sozinhos
+topicos = [dict(tp, s=ini(tp['de']), dur=tp.get('dur', 4.0), img=topico_img(tp['numero'], tp['titulo'])) for tp in P.get('topicos', [])]
+
+def cola_topico(base, tp, t):
+    x = t - tp['s']
+    if not 0 <= x < tp['dur']: return
+    ent = suave(x / 0.35); sai = suave((tp['dur'] - x) / 0.4)
+    op = min(ent, sai); dy = int(28 * (1 - ent))
+    rgba = tp['img']
+    if dy: rgba = np.roll(rgba, dy, axis=0)
+    a = rgba[..., 3:4].astype(np.float32) / 255 * op
+    base[:] = (base * (1 - a) + rgba[..., 2::-1] * a).astype(np.uint8)
+
 def cola(base, rgba, escala=1.0):
     if escala != 1.0:
         M = np.float32([[escala, 0, W / 2 * (1 - escala)], [0, escala, 0.29 * H * (1 - escala)]])
@@ -221,6 +252,7 @@ if not so_audio:
         for d in destaques:
             if d['s'] <= t < d['e'] and not t < hook_ate: cola(out, d['img'], pop(t, d['s']))
         if t >= cta_s: cola(out, cta_img, pop(t, cta_s))
+        for tp in topicos: cola_topico(out, tp, t)
         for g in grupos:
             if g['s'] <= t < g['e']:
                 if g['txt'] not in leg_cache: leg_cache[g['txt']] = legenda_img(g['txt'])

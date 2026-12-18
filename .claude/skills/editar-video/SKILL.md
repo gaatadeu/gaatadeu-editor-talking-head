@@ -83,6 +83,11 @@ Monte `plano.json`:
   folha da prévia e troque antes de mandar.
 - `destaques`: 2 ou 3 números/frases mais fortes, `{texto: [...], de, ate}` (faixa amarela, com pop).
 - `cta`: `{texto: ["COMENTA:", "“QUERO”"], de}` nos últimos 3–5 s.
+- `topicos` (vídeos em lista, "7 tendências", "5 erros"...): `[{de, numero, titulo, dur?}]`, um por item, `de` = palavra
+  que abre o item. Selo discreto no alto (12,5% da altura): número em quadrado amarelo + título branco em tarja escura
+  translúcida, margem ≥140 px nas laterais, sobe com fade e sai após `dur` (padrão 4 s). Títulos curtos (até ~26 letras).
+- Palavras com hífen que o Whisper separa ("bem -estar", "check -up"): junte em `correcoes` (a anterior recebe a
+  palavra inteira, a seguinte fica `""`).
 - Whoosh só nas trocas de destaque (no máximo um efeito chamativo a cada 8–10 s).
 - Música: gere com o Kairogen (`generate_audio` kind music, instrumental, ~duração + 4 s; ~10 créditos) no clima do
   assunto — o padrão aprovado é **enérgico e forte**, batida marcada do começo ao fim. Salve em `audio/trilha.mp3`.

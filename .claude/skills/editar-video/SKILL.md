@@ -58,6 +58,9 @@ Entrada: vídeo principal (já sem pausas de respiração) e o texto do HOOK.
    com ponto decimal (R$3.6), pergunte se prefere o formato brasileiro (R$3,6).
 6. Exporte para o painel e marque `etapas.base = pronto`.
 
+- Vídeo do avatar (HeyGen, "Avatar talking head"): entra como vídeo principal, igual a uma gravação. Ele exporta em
+  25 fps; o `preparar.py` já converte para 30 fps.
+
 ## Etapa 2 — Vídeos de fundo
 
 1. Links vêm da conversa ou de `entrada.links`. `python3 motor/baixar_fundos.py <id>` (yt-dlp; o Instagram limita
@@ -67,6 +70,8 @@ Entrada: vídeo principal (já sem pausas de respiração) e o texto do HOOK.
    segundos, inclusive **textos queimados** (legendas, títulos) e onde estão.
    Quando ele manda os links agrupados por trecho da fala ("Recovery:", "Alunos 50+:"...), guarde o grupo de cada
    código em `entrada.json → secoes` e use cada grupo só no seu trecho.
+   Para reaproveitar vídeos de outro projeto: `ln -sfn ../<outro>/fundos projetos/<id>/fundos` e copie o `clips.json`.
+   Confira os segundos exatos de cada take com quadros soltos (`-ss`), não só pela folha: as descrições têm folga de ~0,5 s.
 3. Envie `thumbs/*.jpg` com `upload_asset` (até 25 por chamada), exporte e marque `etapas.fundos = pronto`.
    Documento grande (muitas palavras/clips): grave o JSON num arquivo do projeto e use `db_write_files` (merge).
 

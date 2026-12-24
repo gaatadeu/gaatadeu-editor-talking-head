@@ -80,9 +80,10 @@ if '--legendas' in sys.argv:
     print('DUR', DUR); sys.exit()
 
 def f(path, sz): return ImageFont.truetype(path, sz)
-F_N, F_D = f(INTER_SB, 58), f(INTER_XB, 104)
+F_N, F_D = f(INTER_SB, 50), f(INTER_XB, 84)
 Y_LEG = int(0.66 * H)
 def sombra_texto(im, xy, txt, fnt, cor, anchor='mm'):
+    while ImageDraw.Draw(im).textlength(txt, font=fnt) > W - 260: fnt = ImageFont.truetype(fnt.path, fnt.size - 2)
     sh = Image.new('RGBA', im.size, (0, 0, 0, 0)); d = ImageDraw.Draw(sh)
     d.text((xy[0] + 2, xy[1] + 5), txt, font=fnt, fill=(0, 0, 0, 170), anchor=anchor, stroke_width=4, stroke_fill=(0, 0, 0, 170))
     im.alpha_composite(sh.filter(ImageFilter.GaussianBlur(7)))
@@ -94,7 +95,7 @@ def legenda_rgba(ws):
     limpa = lambda t: t.strip(' ,.:;')
     if dest:
         tn = limpa(' '.join(norm)); td = limpa(' '.join(dest))
-        fd = F_D if len(td) < 15 else f(INTER_XB, 84)
+        fd = F_D
         if tn: sombra_texto(im, (W / 2, 140), tn, F_N, (255, 255, 255, 255))
         sombra_texto(im, (W / 2, 230 if tn else 200), td, fd, AMARELO + (255,))
     else:
@@ -103,9 +104,13 @@ def legenda_rgba(ws):
 for L in LEG: L['img'], L['dest'] = legenda_rgba(L['w'])
 
 def faixa(linhas, tam, cy):
-    im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im); fn = f(BEBAS, tam); alt = tam * 0.98
+    tam = int(tam * 0.8)
+    im = Image.new('RGBA', (W, H), (0, 0, 0, 0)); d = ImageDraw.Draw(im); fn = f(BEBAS, tam)
+    for txt in linhas:
+        while d.textlength(txt, font=fn) > W - 260: tam -= 2; fn = f(BEBAS, tam)
+    alt = tam * 0.98
     for j, txt in enumerate(linhas):
-        while d.textlength(txt, font=fn) > W - 90: tam -= 4; fn = f(BEBAS, tam)
+        pass
     for j, txt in enumerate(linhas):
         y = cy + (j - (len(linhas) - 1) / 2) * alt
         w = d.textlength(txt, font=fn); x0, x1 = (W - w) / 2 - 18, (W + w) / 2 + 18
@@ -122,10 +127,10 @@ def faixa(linhas, tam, cy):
 
 def tseg(i, ts): return float(OFF[i] + ts - SEGS[i][0])
 YF = int(0.13 * H)
-FAIXAS = [(0.0, float(OFF[NG]) - 0.1, faixa(C['gancho'], 100, YF))]
+FAIXAS = []
 for fx in C.get('faixas', []):
     FAIXAS.append((tseg(fx['seg'], fx['de']), tseg(fx['seg'], fx['ate']), faixa(fx['linhas'], fx.get('tam', 116), YF)))
-FLASH = [float(OFF[NG])] + [s for s, _, _ in FAIXAS[1:]]
+FLASH = [float(OFF[NG])] + [s for s, _, _ in FAIXAS]
 
 yy, xx = np.mgrid[0:H, 0:W].astype(np.float32)
 def leak(img, p):
